@@ -23,12 +23,12 @@ import {
 const sidebarOpen = ref(false)
 
 const navigation = [
-    { label: 'Dashboard', icon: LayoutDashboard, href: '/dashboard', active: true },
-    { label: 'Manajemen Barang', icon: Package },
-    { label: 'Kategori', icon: Tags },
-    { label: 'Stok Masuk', icon: ArrowDownToLine },
-    { label: 'Stok Keluar', icon: ArrowUpFromLine },
-    { label: 'Supplier', icon: Truck },
+    { label: 'Dashboard', icon: LayoutDashboard, href: '/dashboard' },
+    { label: 'Manajemen Barang', icon: Package, href: '/products' },
+    { label: 'Kategori', icon: Tags, href: '/categories' },
+    { label: 'Stok Masuk', icon: ArrowDownToLine, href: '/stock-ins' },
+    { label: 'Stok Keluar', icon: ArrowUpFromLine, href: '/stock-outs' },
+   { label: 'Supplier', icon: Truck, href: '/suppliers' },
     { label: 'Manajemen Gudang', icon: Warehouse },
 ]
 
@@ -93,9 +93,9 @@ const management = [
                             :href="item.href"
                             @click="sidebarOpen = false"
                             class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition"
-                            :class="item.active
-                                ? 'bg-[#16a36a] text-white shadow-lg shadow-emerald-950/20'
-                                : 'text-emerald-50/70 hover:bg-white/10 hover:text-white'"
+                            :class="$page.url.startsWith(item.href)
+                             ? 'bg-[#16a36a] text-white shadow-lg shadow-emerald-950/20'
+                             : 'text-emerald-50/70 hover:bg-white/10 hover:text-white'"
                         >
                             <component :is="item.icon" :size="19" />
                             {{ item.label }}
