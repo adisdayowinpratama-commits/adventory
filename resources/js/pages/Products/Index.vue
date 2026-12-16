@@ -3,6 +3,7 @@
 import { ref, watch } from 'vue'
 import { Head, router, useForm } from '@inertiajs/vue3'
 import AdventoryLayout from '@/layouts/AdventoryLayout.vue'
+import { useRole } from '@/composables/useRole'
 import {
     Plus, Search, Package, Pencil, Trash2,
     X, Boxes, AlertTriangle, ChevronLeft,
@@ -10,6 +11,8 @@ import {
 } from 'lucide-vue-next'
 
 defineOptions({ layout: AdventoryLayout })
+
+const { isAdmin } = useRole()
 
 interface Category {
     id: number
@@ -158,7 +161,7 @@ function statusClass(product: Product) {
             </div>
 
             <button
-                @click="openCreate"
+                v-if="isAdmin" @click="openCreate"
                 class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#159565] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#117d55]"
             >
                 <Plus :size="19" />
@@ -238,7 +241,7 @@ function statusClass(product: Product) {
                             <th class="px-5 py-4 font-semibold">Harga Jual</th>
                             <th class="px-5 py-4 font-semibold">Stok</th>
                             <th class="px-5 py-4 font-semibold">Status</th>
-                            <th class="px-5 py-4 text-center font-semibold">Aksi</th>
+                            <th v-if="isAdmin" class="px-5 py-4 text-center font-semibold">Aksi</th>
                         </tr>
                     </thead>
 
@@ -286,7 +289,7 @@ function statusClass(product: Product) {
                                 </span>
                             </td>
 
-                            <td class="px-5 py-4">
+                            <td v-if="isAdmin" class="px-5 py-4">
                                 <div class="flex justify-center gap-2">
                                     <button
                                         @click="openEdit(product)"
@@ -314,7 +317,7 @@ function statusClass(product: Product) {
                                 <p class="mt-1 text-sm text-gray-400">
                                     Tambahkan produk pertama ke inventaris Adventory.
                                 </p>
-                                <button @click="openCreate" class="mt-4 text-sm font-semibold text-emerald-600 hover:underline">
+                                <button v-if="isAdmin" @click="openCreate" class="mt-4 text-sm font-semibold text-emerald-600 hover:underline">
                                     + Tambah Barang
                                 </button>
                             </td>

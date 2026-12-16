@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Link } from '@inertiajs/vue3'
+import { computed, ref } from 'vue'
+import type { Component } from 'vue'
+import { Link, router } from '@inertiajs/vue3'
 import {
+    ArrowLeftRight,
+    ClipboardCheck,
     LayoutDashboard,
     Package,
     Tags,
@@ -10,33 +13,52 @@ import {
     Truck,
     Warehouse,
     ChartNoAxesCombined,
-    Bell,
+    History,
     Users,
     Settings,
     Boxes,
     ChevronDown,
+    LogOut,
     Menu,
     X,
-    CircleHelp,
 } from 'lucide-vue-next'
+import { useRole } from '@/composables/useRole'
+
+type NavItem = {
+    label: string
+    icon: Component
+    href?: string
+    adminOnly?: boolean
+}
 
 const sidebarOpen = ref(false)
+const { user, isAdmin, roleLabel, initials } = useRole()
 
-const navigation = [
+const navigation: NavItem[] = [
     { label: 'Dashboard', icon: LayoutDashboard, href: '/dashboard' },
     { label: 'Manajemen Barang', icon: Package, href: '/products' },
     { label: 'Kategori', icon: Tags, href: '/categories' },
     { label: 'Stok Masuk', icon: ArrowDownToLine, href: '/stock-ins' },
     { label: 'Stok Keluar', icon: ArrowUpFromLine, href: '/stock-outs' },
-   { label: 'Supplier', icon: Truck, href: '/suppliers' },
-    { label: 'Manajemen Gudang', icon: Warehouse },
+    { label: 'Transfer Gudang', icon: ArrowLeftRight, href: '/transfers' },
+    { label: 'Stock Opname', icon: ClipboardCheck, href: '/stock-opnames' },
+    { label: 'Persediaan', icon: Boxes, href: '/inventory/report' },
+    { label: 'Riwayat Mutasi', icon: History, href: '/inventory/movements' },
+    { label: 'Supplier', icon: Truck, href: '/suppliers', adminOnly: true },
+    { label: 'Manajemen Gudang', icon: Warehouse, href: '/warehouses', adminOnly: true },
 ]
 
-const management = [
-    { label: 'Laporan & Analitik', icon: ChartNoAxesCombined },
-    { label: 'Pengguna', icon: Users },
+const management: NavItem[] = [
+    { label: 'Laporan', icon: ChartNoAxesCombined, href: '/reports', adminOnly: true },
+    { label: 'Pengguna', icon: Users, href: '/users', adminOnly: true },
 ]
 
+const visibleNavigation = computed(() => navigation.filter((item) => !item.adminOnly || isAdmin.value))
+const visibleManagement = computed(() => management.filter((item) => !item.adminOnly || isAdmin.value))
+
+function logout() {
+    router.post('/logout')
+}
 </script>
 
 <template>
@@ -87,7 +109,7 @@ const management = [
                 </p>
 
                 <nav class="space-y-1">
-                    <template v-for="item in navigation" :key="item.label">
+                    <template v-for="item in visibleNavigation" :key="item.label">
                         <Link
                             v-if="item.href"
                             :href="item.href"
@@ -117,28 +139,49 @@ const management = [
                 </nav>
 
                 <p class="mb-3 mt-9 px-3 text-[10px] font-semibold uppercase tracking-[2px] text-emerald-300/60">
-                    Management
+                    {{ visibleManagement.length ? 'Management' : 'Akun' }}
                 </p>
 
                 <nav class="space-y-1">
-                    <div
-                        v-for="item in management"
-                        :key="item.label"
-                        class="flex cursor-not-allowed items-center justify-between rounded-xl px-3 py-3 text-sm text-emerald-50/45"
-                    >
-                        <span class="flex items-center gap-3">
+                    <template v-for="item in visibleManagement" :key="item.label">
+                        <Link
+                            v-if="item.href"
+                            :href="item.href"
+                            @click="sidebarOpen = false"
+                            class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition"
+                            :class="$page.url.startsWith(item.href)
+                                ? 'bg-[#16a36a] text-white shadow-lg shadow-emerald-950/20'
+                                : 'text-emerald-50/70 hover:bg-white/10 hover:text-white'"
+                        >
                             <component :is="item.icon" :size="19" />
                             {{ item.label }}
-                        </span>
-                        <span class="rounded bg-white/10 px-1.5 py-0.5 text-[9px]">
-                            Soon
-                        </span>
-                    </div>
+                        </Link>
 
-                    <div class="flex cursor-not-allowed items-center gap-3 rounded-xl px-3 py-3 text-sm text-emerald-50/45">
+                        <div
+                            v-else
+                            class="flex cursor-not-allowed items-center justify-between rounded-xl px-3 py-3 text-sm text-emerald-50/45"
+                        >
+                            <span class="flex items-center gap-3">
+                                <component :is="item.icon" :size="19" />
+                                {{ item.label }}
+                            </span>
+                            <span class="rounded bg-white/10 px-1.5 py-0.5 text-[9px]">
+                                Soon
+                            </span>
+                        </div>
+                    </template>
+
+                    <Link
+                        href="/settings/profile"
+                        @click="sidebarOpen = false"
+                        class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition"
+                        :class="$page.url.startsWith('/settings')
+                            ? 'bg-[#16a36a] text-white shadow-lg shadow-emerald-950/20'
+                            : 'text-emerald-50/70 hover:bg-white/10 hover:text-white'"
+                    >
                         <Settings :size="19" />
                         Pengaturan
-                    </div>
+                    </Link>
                 </nav>
             </div>
 
@@ -146,13 +189,21 @@ const management = [
             <div class="border-t border-white/10 p-4">
                 <div class="flex items-center gap-3 rounded-xl bg-white/5 p-3">
                     <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/20 text-sm font-bold text-emerald-300">
-                        A
+                        {{ initials }}
                     </div>
                     <div class="min-w-0 flex-1">
-                        <p class="truncate text-sm font-semibold">Adventory Admin</p>
-                        <p class="text-xs text-emerald-100/50">Administrator</p>
+                        <p class="truncate text-sm font-semibold">{{ user?.name }}</p>
+                        <p class="text-xs text-emerald-100/50">{{ roleLabel }}</p>
                     </div>
-                    <CircleHelp :size="17" class="text-emerald-100/50" />
+                    <button
+                        type="button"
+                        class="rounded-lg p-2 text-emerald-100/60 transition hover:bg-white/10 hover:text-white"
+                        title="Keluar"
+                        aria-label="Keluar"
+                        @click="logout"
+                    >
+                        <LogOut :size="17" />
+                    </button>
                 </div>
             </div>
         </aside>
@@ -179,12 +230,12 @@ const management = [
 
                 <div class="flex items-center gap-3">
                     <div class="hidden text-right sm:block">
-                        <p class="text-sm font-semibold text-gray-700">Adventory Admin</p>
-                        <p class="text-xs text-gray-400">Administrator</p>
+                        <p class="text-sm font-semibold text-gray-700">{{ user?.name }}</p>
+                        <p class="text-xs text-gray-400">{{ roleLabel }}</p>
                     </div>
 
                     <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e1f4eb] font-bold text-[#138253]">
-                        AD
+                        {{ initials }}
                     </div>
                     <ChevronDown :size="16" class="text-gray-400" />
                 </div>

@@ -3,6 +3,7 @@
 import { ref } from 'vue'
 import { Head, router, useForm } from '@inertiajs/vue3'
 import AdventoryLayout from '@/layouts/AdventoryLayout.vue'
+import { useRole } from '@/composables/useRole'
 
 import {
     Tags,
@@ -16,6 +17,8 @@ import {
 } from 'lucide-vue-next'
 
 defineOptions({ layout: AdventoryLayout })
+
+const { isAdmin } = useRole()
 
 interface Category {
     id: number
@@ -145,7 +148,7 @@ function deleteCategory(category: Category) {
             </div>
 
             <button
-                @click="openCreate"
+                v-if="isAdmin" @click="openCreate"
                 class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#159565] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#117d55]"
             >
                 <Plus :size="19" />
@@ -256,7 +259,7 @@ function deleteCategory(category: Category) {
                             <th class="px-5 py-4 font-semibold">Deskripsi</th>
                             <th class="px-5 py-4 font-semibold">Jumlah Produk</th>
                             <th class="px-5 py-4 font-semibold">Status</th>
-                            <th class="px-5 py-4 text-center font-semibold">Aksi</th>
+                            <th v-if="isAdmin" class="px-5 py-4 text-center font-semibold">Aksi</th>
                         </tr>
                     </thead>
 
@@ -303,7 +306,7 @@ function deleteCategory(category: Category) {
                                 </span>
                             </td>
 
-                            <td class="px-5 py-4">
+                            <td v-if="isAdmin" class="px-5 py-4">
                                 <div class="flex justify-center gap-2">
                                     <button
                                         @click="openEdit(category)"
@@ -337,7 +340,7 @@ function deleteCategory(category: Category) {
                                 </p>
 
                                 <button
-                                    @click="openCreate"
+                                    v-if="isAdmin" @click="openCreate"
                                     class="mt-4 text-sm font-semibold text-emerald-600 hover:underline"
                                 >
                                     + Tambah Kategori

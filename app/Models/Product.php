@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Product extends Model
 {
@@ -29,6 +30,11 @@ class Product extends Model
         'minimum_stock',
         'description',
     ];
+
+    public function warehouses(): BelongsToMany
+    {
+        return $this->belongsToMany(Warehouse::class)->withPivot(['stock', 'minimum_stock'])->withTimestamps();
+    }
 
     public function category(): BelongsTo
     {

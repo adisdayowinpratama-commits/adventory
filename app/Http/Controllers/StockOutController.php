@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\StockOut;
+use App\Models\Warehouse;
+use App\Models\StockMovement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -20,6 +22,7 @@ class StockOutController extends Controller
 
         return Inertia::render('StockOuts/Index', [
             'stockOuts' => $stockOuts,
+            'warehouses' => Warehouse::where('is_active', true)->orderBy('name')->get(['id','name']),
             'products' => Product::orderBy('name')->get([
                 'id',
                 'name',
@@ -33,6 +36,7 @@ class StockOutController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
+            'warehouse_id' => ['required', 'exists:warehouses,id'],
             'recipient' => ['required', 'string', 'max:150'],
             'purpose' => ['required', 'string', 'max:150'],
             'transaction_date' => ['required', 'date'],
@@ -71,7 +75,8 @@ class StockOutController extends Controller
             foreach ($validated['items'] as $item) {
                 $product = $lockedProducts->get($item['product_id']);
 
-                if (!$product || $product->stock < $item['quantity']) {
+                $warehouseStock = DB::table('product_warehouse')->where(['product_id'=>$item['product_id'],'warehouse_id'=>$validated['warehouse_id']])->value('stock') ?? 0;
+                if (!$product || $warehouseStock < $item['quantity']) {
                     throw ValidationException::withMessages([
                         'items' => 'Stok produk tidak mencukupi. Periksa kembali jumlah barang yang akan dikeluarkan.',
                     ]);
@@ -79,6 +84,7 @@ class StockOutController extends Controller
             }
 
             $stockOut = StockOut::create([
+                'warehouse_id' => $validated['warehouse_id'],
                 'transaction_code' => 'STOUT-' .
                     now()->format('Ymd') . '-' .
                     Str::upper(Str::random(6)),
@@ -96,7 +102,10 @@ class StockOutController extends Controller
                     'quantity' => $item['quantity'],
                 ]);
 
-                $product->decrement('stock', $item['quantity']);
+                $pivot = DB::table('product_warehouse')->where(['product_id'=>$product->id,'warehouse_id'=>$validated['warehouse_id']])->lockForUpdate()->first();
+                $before = $pivot->stock; DB::table('product_warehouse')->where('id',$pivot->id)->decrement('stock',$item['quantity']);
+                $product->update(['stock'=>DB::table('product_warehouse')->where('product_id',$product->id)->sum('stock')]);
+                StockMovement::create(['product_id'=>$product->id,'warehouse_id'=>$validated['warehouse_id'],'type'=>'stock_out','reference_code'=>$stockOut->transaction_code,'quantity'=>-$item['quantity'],'stock_before'=>$before,'stock_after'=>$before-$item['quantity'],'movement_date'=>$validated['transaction_date'],'notes'=>$validated['notes']??null]);
             }
         });
 

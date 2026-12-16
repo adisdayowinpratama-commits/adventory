@@ -19,6 +19,8 @@ interface Product {
     purchase_price: number
 }
 
+interface Warehouse { id: number; name: string }
+
 interface Supplier {
     id: number
     name: string
@@ -55,12 +57,14 @@ const props = defineProps<{
     }
     suppliers: Supplier[]
     products: Product[]
+    warehouses: Warehouse[]
 }>()
 
 const modalOpen = ref(false)
 const notice = ref('')
 
 const form = useForm({
+    warehouse_id: '',
     supplier_id: '',
     transaction_date: new Date().toISOString().slice(0, 10),
     notes: '',
@@ -359,6 +363,14 @@ function submitForm() {
 
                 <form @submit.prevent="submitForm" class="space-y-5 p-6">
 
+                    <div>
+                        <label class="form-label">Gudang Tujuan *</label>
+                        <select v-model="form.warehouse_id" class="form-input">
+                            <option value="">Pilih Gudang</option>
+                            <option v-for="warehouse in warehouses" :key="warehouse.id" :value="String(warehouse.id)">{{ warehouse.name }}</option>
+                        </select>
+                        <p v-if="form.errors.warehouse_id" class="form-error">{{ form.errors.warehouse_id }}</p>
+                    </div>
                     <!-- Supplier and date -->
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>

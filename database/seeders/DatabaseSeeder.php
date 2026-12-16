@@ -2,24 +2,47 @@
 
 namespace Database\Seeders;
 
+use App\Enums\Role;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $this->call(CategorySeeder::class);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        // Di production, password wajib diisi lewat environment agar tidak
+        // ada akun dengan password default.
+        $adminPassword = env('SEED_ADMIN_PASSWORD');
+        $staffPassword = env('SEED_STAFF_PASSWORD');
+
+        if (app()->isProduction() && (! $adminPassword || ! $staffPassword)) {
+            throw new \RuntimeException(
+                'Set SEED_ADMIN_PASSWORD dan SEED_STAFF_PASSWORD sebelum menjalankan seeder di production.'
+            );
+        }
+
+        User::updateOrCreate(
+            ['email' => 'admin@adventory.test'],
+            [
+                'name' => 'Administrator',
+                'password' => $adminPassword ?: 'password',
+                'role' => Role::Admin,
+                'is_active' => true,
+                'email_verified_at' => now(),
+            ],
+        );
+
+        User::updateOrCreate(
+            ['email' => 'petugas@adventory.test'],
+            [
+                'name' => 'Petugas Gudang',
+                'password' => $staffPassword ?: 'password',
+                'role' => Role::WarehouseStaff,
+                'is_active' => true,
+                'email_verified_at' => now(),
+            ],
+        );
     }
 }

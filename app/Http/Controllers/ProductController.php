@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\Category;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -44,7 +45,9 @@ class ProductController extends Controller
             'description' => ['nullable', 'string'],
         ]);
 
-        Product::create($validated);
+        $product = Product::create($validated);
+        $mainWarehouse = DB::table('warehouses')->where('code', 'MAIN')->first();
+        if ($mainWarehouse) DB::table('product_warehouse')->insert(['product_id'=>$product->id,'warehouse_id'=>$mainWarehouse->id,'stock'=>$validated['stock'],'minimum_stock'=>$validated['minimum_stock'],'created_at'=>now(),'updated_at'=>now()]);
 
         return redirect()->route('products.index')
             ->with('success', 'Produk berhasil ditambahkan.');
@@ -70,6 +73,12 @@ class ProductController extends Controller
         ]);
 
         $product->update($validated);
+        $mainWarehouse = DB::table('warehouses')->where('code', 'MAIN')->first();
+        if ($mainWarehouse) {
+            $otherStock = (int) DB::table('product_warehouse')->where('product_id',$product->id)->where('warehouse_id','!=',$mainWarehouse->id)->sum('stock');
+            DB::table('product_warehouse')->updateOrInsert(['product_id'=>$product->id,'warehouse_id'=>$mainWarehouse->id], ['stock'=>max(0,$validated['stock']-$otherStock),'minimum_stock'=>$validated['minimum_stock'],'updated_at'=>now(),'created_at'=>now()]);
+            $product->update(['stock'=>DB::table('product_warehouse')->where('product_id',$product->id)->sum('stock')]);
+        }
 
         return redirect()->route('products.index')
             ->with('success', 'Produk berhasil diperbarui.');
